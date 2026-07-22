@@ -2,6 +2,7 @@ import { EVAL_COLLECTIONS_FLAG } from '@n8n/api-types';
 import { GlobalConfig } from '@n8n/config';
 import type { PublicUser } from '@n8n/db';
 import { Service } from '@n8n/di';
+import type { Application } from 'express';
 import { InstanceSettings } from 'n8n-core';
 import type { FeatureFlags, ITelemetryTrackProperties } from 'n8n-workflow';
 import type { PostHog, FeatureFlagEvaluations } from 'posthog-node';
@@ -39,6 +40,7 @@ export class PostHogClient {
 		const { PostHog } = await import('posthog-node');
 		this.postHog = new PostHog(posthogConfig.apiKey, {
 			host: posthogConfig.apiHost,
+			enableExceptionAutocapture: true,
 		});
 	}
 
@@ -46,6 +48,12 @@ export class PostHogClient {
 		if (this.postHog) {
 			return await this.postHog.shutdown();
 		}
+	}
+
+	async setupExpressErrorHandler(app: Application): Promise<void> {
+		if (!this.postHog) return;
+		const { setupExpressErrorHandler } = await import('posthog-node');
+		setupExpressErrorHandler(this.postHog, app);
 	}
 
 	track(payload: { userId: string; event: string; properties: ITelemetryTrackProperties }): void {

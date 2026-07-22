@@ -193,6 +193,9 @@ export class TelemetryEventRelay extends EventRelay {
 			'user-deleted': (event) => this.userDeleted(event),
 			'user-invited': (event) => this.userInvited(event),
 			'user-signed-up': (event) => this.userSignedUp(event),
+			'user-logged-in': (event) => this.userLoggedIn(event),
+			'user-mfa-enabled': (event) => this.userMfaEnabled(event),
+			'user-mfa-disabled': (event) => this.userMfaDisabled(event),
 			'user-submitted-personalization-survey': (event) =>
 				this.userSubmittedPersonalizationSurvey(event),
 			'email-failed': (event) => this.emailFailed(event),
@@ -1812,6 +1815,34 @@ export class TelemetryEventRelay extends EventRelay {
 		});
 
 		this.telemetry.track('User signed up', payload);
+	}
+
+	private userLoggedIn({ user, authenticationMethod }: RelayEventMap['user-logged-in']) {
+		this.telemetry.identify(
+			{
+				user_email: user.email,
+				user_role: user.role?.slug,
+			},
+			user.id,
+		);
+
+		this.telemetry.track('User logged in', {
+			user_id: user.id,
+			authentication_method: authenticationMethod,
+		});
+	}
+
+	private userMfaEnabled({ user }: RelayEventMap['user-mfa-enabled']) {
+		this.telemetry.track('User enabled MFA', {
+			user_id: user.id,
+		});
+	}
+
+	private userMfaDisabled({ user, disableMethod }: RelayEventMap['user-mfa-disabled']) {
+		this.telemetry.track('User disabled MFA', {
+			user_id: user.id,
+			disable_method: disableMethod,
+		});
 	}
 
 	private userSubmittedPersonalizationSurvey({

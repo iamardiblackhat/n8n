@@ -11,6 +11,7 @@ import isbot from 'isbot';
 
 import config from '@/config';
 import { N8N_VERSION, TEMPLATES_DIR } from '@/constants';
+import { PostHogClient } from '@/posthog';
 import { ServiceUnavailableError } from '@/errors/response-errors/service-unavailable.error';
 import { ExternalHooks } from '@/external-hooks';
 import { bodyParser, corsMiddleware, rawBodyReader } from '@/middlewares';
@@ -117,6 +118,9 @@ export abstract class AbstractServer {
 		// Augment errors sent to Sentry
 		const { setupExpressErrorHandler } = await import('@sentry/node');
 		setupExpressErrorHandler(app);
+
+		// Capture unhandled Express errors to PostHog
+		await Container.get(PostHogClient).setupExpressErrorHandler(app);
 	}
 
 	private setupCommonMiddlewares() {

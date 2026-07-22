@@ -550,10 +550,6 @@ export class Telemetry {
 	}
 
 	track(eventName: string, properties: ITelemetryTrackProperties = {}) {
-		if (!this.rudderStack) {
-			return;
-		}
-
 		const { instanceId } = this.instanceSettings;
 		const { user_id } = properties;
 		const updatedProperties = {
@@ -570,6 +566,12 @@ export class Telemetry {
 			context: {},
 		};
 
+		this.postHog?.track(payload);
+
+		if (!this.rudderStack) {
+			return;
+		}
+
 		// Build the actual payload that will be sent to RudderStack (with fake IP)
 		const rudderStackPayload = {
 			...payload,
@@ -584,8 +586,6 @@ export class Telemetry {
 		if (payloadSize > maxPayloadSize) {
 			return;
 		}
-
-		this.postHog?.track(payload);
 
 		return this.rudderStack.track(rudderStackPayload);
 	}
